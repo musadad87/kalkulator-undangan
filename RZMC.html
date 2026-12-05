@@ -14,6 +14,8 @@
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
     <!-- HTML5 QR / Barcode Scanner Library -->
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <!-- SheetJS Library untuk Baca & Download File Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 
     <style>
         body { font-family: 'Inter', sans-serif; }
@@ -153,6 +155,14 @@
 
                     <!-- SUMMARY -->
                     <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3 mb-4">
+                        <!-- TAMBAHAN: INPUT TANGGAL TRANSAKSI BEBAS (MUNDUR / MAJU) -->
+                        <div>
+                            <label for="transactionDateInput" class="block text-xs font-semibold text-slate-600 mb-1">
+                                <i class="fa-regular fa-calendar-days text-indigo-500 me-1"></i> Tanggal Transaksi (Bisa Mundur / Maju)
+                            </label>
+                            <input type="datetime-local" id="transactionDateInput"
+                                class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none text-sm font-medium bg-white">
+                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Customer / Pelanggan</label>
                             <input type="text" id="customerNameInput" placeholder="cth: Mas Budi / Umum..."
@@ -196,6 +206,14 @@
                         <p class="text-xs text-slate-500">Kelola inventaris kaos, cetak stiker barcode, dan tambah stok barang</p>
                     </div>
                     <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                        <!-- TAMBAHAN: UPLOAD EXCEL & TEMPLATE STOK KAOS -->
+                        <input type="file" id="excelKaosInput" accept=".xlsx, .xls, .csv" class="hidden" onchange="importKaosFromExcel(event)">
+                        <button onclick="document.getElementById('excelKaosInput').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition flex items-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-file-excel"></i> Upload Excel
+                        </button>
+                        <button onclick="downloadTemplateExcelKaos()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 px-3 py-2.5 rounded-xl font-medium text-sm transition flex items-center gap-2" title="Download contoh format file Excel">
+                            <i class="fa-solid fa-download"></i> Template
+                        </button>
                         <button onclick="openAddKaosModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition flex items-center gap-2 shadow-sm">
                             <i class="fa-solid fa-plus"></i> Tambah Kaos Baru
                         </button>
@@ -387,7 +405,7 @@
 
 
     <!-- MODAL: SCANNER KAMERA HP -->
-    <div id="cameraScannerModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div id="cameraScannerModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4 flex">
         <div class="bg-white w-full max-w-md rounded-2xl p-5 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-slate-800 flex items-center gap-2">
@@ -403,7 +421,7 @@
 
 
     <!-- MODAL: TAMBAH KAOS BARU -->
-    <div id="addKaosModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div id="addKaosModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 flex">
         <div class="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-slate-800 text-lg">Tambah Kaos Polos Baru</h3>
@@ -458,7 +476,7 @@
 
 
     <!-- MODAL: TAMBAH STOK CEPAT -->
-    <div id="addStockModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div id="addStockModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 flex">
         <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-slate-800 text-lg">Tambah Stok Kaos</h3>
@@ -481,8 +499,25 @@
     </div>
 
 
+    <!-- MODAL: KONFIRMASI HAPUS KAOS -->
+    <div id="confirmDeleteModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 flex">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="font-bold text-slate-800 text-lg">Konfirmasi Hapus</h3>
+                <button onclick="closeModal('confirmDeleteModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <input type="hidden" id="deleteKaosId">
+            <p class="text-sm text-slate-600">Apakah Anda yakin ingin menghapus produk kaos ini dari stok?</p>
+            <div class="flex justify-end gap-2 pt-3 border-t">
+                <button onclick="closeModal('confirmDeleteModal')" class="px-4 py-2 rounded-lg text-slate-600 text-sm font-medium">Batal</button>
+                <button onclick="confirmDeleteKaosProduct()" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium shadow">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+
     <!-- MODAL: CETAK BARCODE STIKER -->
-    <div id="printBarcodeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div id="printBarcodeModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 flex">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-slate-800 text-lg">Cetak Stiker Barcode Kaos</h3>
@@ -507,7 +542,7 @@
 
 
     <!-- MODAL: RESTOK BAHAN DTF -->
-    <div id="restockModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div id="restockModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 flex">
         <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-slate-800 text-lg">Restok Bahan Baku DTF</h3>
@@ -536,7 +571,7 @@
 
 
     <!-- MODAL: PELUNASAN HUTANG CUSTOMER -->
-    <div id="payDebtModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+    <div id="payDebtModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4 flex">
         <div class="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-slate-800 text-lg">Pelunasan Hutang</h3>
@@ -563,6 +598,7 @@
     <div id="printableStrukArea" class="hidden p-4 bg-white text-black font-mono text-xs max-w-xs mx-auto">
         <div class="text-center font-bold text-sm">RZM JITU KAOS</div>
         <div class="text-center text-[10px]">Jl. Sablon DTF & Kaos Polos</div>
+        <div id="strukTanggal" class="text-center text-[10px] mt-0.5"></div>
         <div id="strukCustomerName" class="text-center font-bold mt-1 text-xs"></div>
         <div class="border-b border-dashed border-black my-2"></div>
         <div id="strukItemsList" class="space-y-1"></div>
@@ -582,7 +618,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc, Timestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // FIREBASE CONFIGURATION
         const firebaseConfig = {
@@ -614,6 +650,15 @@
         let dtfMaterials = { petFilm: 0, tinta: 0, bubukLem: 0 };
         let cartItems = [];
         let salesHistory = [];
+
+        // SET DEFAULT TANGGAL TRANSAKSI KE WAKTU SAAT INI (BISA DIUBAH MUNDUR / MAJU)
+        function setDefaultTransactionDate() {
+            const input = document.getElementById('transactionDateInput');
+            if (!input) return;
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            input.value = now.toISOString().slice(0, 16);
+        }
 
         // TOAST NOTIFICATION FUNCTION
         function showToast(message, type = 'info') {
@@ -910,10 +955,18 @@
             }
         }
 
-        // CHECKOUT & PROCESS SALE WITH CUSTOMER NAME & HUTANG SUPPORT
+        // CHECKOUT & PROCESS SALE WITH CUSTOM DATE (MUNDUR/MAJU), CUSTOMER NAME & HUTANG SUPPORT
         async function processCheckout() {
             if (cartItems.length === 0) {
                 showToast("Keranjang belanja masih kosong!", "error");
+                return;
+            }
+
+            // Ambil tanggal pilihan user (bisa mundur atau maju), default ke sekarang jika kosong
+            const dateInputEl = document.getElementById('transactionDateInput');
+            const selectedDate = (dateInputEl && dateInputEl.value) ? new Date(dateInputEl.value) : new Date();
+            if (isNaN(selectedDate.getTime())) {
+                showToast("Format tanggal transaksi tidak valid!", "error");
                 return;
             }
 
@@ -944,8 +997,8 @@
                     isHutang: isHutang,
                     sisaHutang: sisaHutang,
                     statusHutang: statusHutang,
-                    timestamp: serverTimestamp(),
-                    tanggalStr: new Date().toLocaleString('id-ID')
+                    timestamp: Timestamp.fromDate(selectedDate),
+                    tanggalStr: selectedDate.toLocaleString('id-ID')
                 };
 
                 await addDoc(collection(db, "transactions"), transactionData);
@@ -978,6 +1031,7 @@
                 if (customerNameInput) customerNameInput.value = '';
                 document.getElementById('isHutangCheckbox').checked = false;
                 toggleHutangOption();
+                setDefaultTransactionDate();
                 showToast(isHutang ? "Transaksi hutang berhasil dicatat!" : "Transaksi berhasil & nota dicetak!", "success");
 
             } catch (err) {
@@ -986,12 +1040,17 @@
             }
         }
 
-        // PRINT RECEIPT STRUK WITH CUSTOMER NAME
+        // PRINT RECEIPT STRUK WITH CUSTOMER NAME & SELECTED DATE
         function printStruk(data) {
             const strukArea = document.getElementById('printableStrukArea');
             const itemsList = document.getElementById('strukItemsList');
             const summary = document.getElementById('strukSummary');
             const custEl = document.getElementById('strukCustomerName');
+            const tglEl = document.getElementById('strukTanggal');
+
+            if (tglEl) {
+                tglEl.innerText = data.tanggalStr || new Date().toLocaleString('id-ID');
+            }
 
             if (custEl) {
                 custEl.innerText = `Customer: ${data.customerName || 'Umum'}`;
@@ -1038,7 +1097,7 @@
                     </td>
                     <td class="p-3 font-semibold text-slate-800">Rp ${Number(p.harga).toLocaleString('id-ID')}</td>
                     <td class="p-3 text-right space-x-1">
-                        <button onclick="openAddStockModal('${p.id}', '${p.nama}', '${p.ukuran}', ${p.stok})" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-bold transition">
+                        <button onclick="openAddStockModal('${p.id}', '${p.nama.replace(/'/g, "\\'")}', '${p.ukuran}', ${p.stok})" class="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg text-xs font-bold transition">
                             + Stok
                         </button>
                         <button onclick="openPrintBarcodeModal('${p.id}')" class="px-2.5 py-1 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg text-xs font-medium transition">
@@ -1051,6 +1110,110 @@
                 </tr>
             `;
             }).join('');
+        }
+
+        // TAMBAHAN: UPLOAD EXCEL KE STOK KAOS (BAJU)
+        async function importKaosFromExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (typeof XLSX === 'undefined') {
+                showToast("Library Excel belum termuat. Periksa koneksi internet Anda.", 'error');
+                event.target.value = '';
+                return;
+            }
+
+            try {
+                const data = await file.arrayBuffer();
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const sheet = workbook.Sheets[firstSheetName];
+                const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+                if (!rows.length) {
+                    showToast("File Excel kosong atau tidak ada data baris.", 'error');
+                    event.target.value = '';
+                    return;
+                }
+
+                let addedCount = 0;
+                let updatedCount = 0;
+
+                for (let idx = 0; idx < rows.length; idx++) {
+                    const row = rows[idx];
+                    // Normalisasi nama kolom (tidak sensitif huruf besar/kecil)
+                    const normalized = {};
+                    Object.keys(row).forEach(k => {
+                        normalized[k.trim().toLowerCase()] = row[k];
+                    });
+
+                    const nama = String(normalized.nama || normalized.nama_produk || normalized['nama produk'] || normalized.produk || '').trim();
+                    const warna = String(normalized.warna || '-').trim();
+                    const ukuran = String(normalized.ukuran || normalized.size || 'L').trim().toUpperCase();
+                    const harga = Number(normalized.harga || normalized.harga_jual || normalized['harga jual'] || 0) || 0;
+                    const stok = parseInt(normalized.stok || normalized.qty || normalized.jumlah || 0, 10) || 0;
+                    let sku = String(normalized.sku || normalized.barcode || normalized.kode || '').trim();
+
+                    // Lewati baris kosong
+                    if (!nama && !sku) continue;
+
+                    if (!sku) {
+                        sku = 'RZM-' + Math.floor(100000 + Math.random() * 900000);
+                    }
+
+                    // Cek apakah SKU sudah ada di stok kaos: jika sudah ada, tambah stoknya; jika belum, buat produk baru
+                    const existing = kaosProducts.find(p => (p.sku || '').toLowerCase() === sku.toLowerCase());
+                    if (existing) {
+                        await updateDoc(doc(db, "kaos_products", existing.id), {
+                            nama: nama || existing.nama,
+                            warna: warna || existing.warna,
+                            ukuran: ukuran || existing.ukuran,
+                            harga: harga > 0 ? harga : existing.harga,
+                            stok: (existing.stok || 0) + stok
+                        });
+                        updatedCount++;
+                    } else {
+                        await addDoc(collection(db, "kaos_products"), {
+                            nama: nama || 'Kaos Polos',
+                            warna,
+                            ukuran,
+                            harga,
+                            stok,
+                            sku
+                        });
+                        addedCount++;
+                    }
+                }
+
+                if (addedCount === 0 && updatedCount === 0) {
+                    showToast("Tidak ada baris valid yang dapat diimpor. Gunakan format Template.", 'error');
+                } else {
+                    showToast(`Upload Excel berhasil! ${addedCount} produk baru, ${updatedCount} stok diperbarui.`, 'success');
+                }
+            } catch (err) {
+                console.error("Gagal import Excel:", err);
+                showToast("Gagal membaca file Excel: " + err.message, 'error');
+            } finally {
+                event.target.value = '';
+            }
+        }
+
+        // TAMBAHAN: DOWNLOAD TEMPLATE EXCEL STOK KAOS
+        function downloadTemplateExcelKaos() {
+            if (typeof XLSX === 'undefined') {
+                showToast("Library Excel belum termuat.", 'error');
+                return;
+            }
+
+            const sampleData = [
+                { sku: 'RZM-BLK-L', nama: 'Cotton Combed 30s Hitam', warna: 'Hitam', ukuran: 'L', harga: 35000, stok: 24 },
+                { sku: 'RZM-WHT-XL', nama: 'Cotton Combed 30s Putih', warna: 'Putih', ukuran: 'XL', harga: 38000, stok: 18 }
+            ];
+            const ws = XLSX.utils.json_to_sheet(sampleData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'StokKaos');
+            XLSX.writeFile(wb, 'Template_Stok_Kaos_RZM.xlsx');
+            showToast("Template Excel berhasil diunduh!", 'success');
         }
 
         // SEARCH & FAST STOCK ADD IN STOK KAOS MENU
@@ -1133,14 +1296,20 @@
             }
         }
 
-        async function deleteKaosProduct(id) {
-            if (confirm("Apakah Anda yakin ingin menghapus produk kaos ini?")) {
-                try {
-                    await deleteDoc(doc(db, "kaos_products", id));
-                    showToast("Produk kaos dihapus", 'info');
-                } catch (err) {
-                    showToast("Gagal menghapus: " + err.message, 'error');
-                }
+        function deleteKaosProduct(id) {
+            document.getElementById('deleteKaosId').value = id;
+            document.getElementById('confirmDeleteModal').classList.remove('hidden');
+        }
+
+        async function confirmDeleteKaosProduct() {
+            const id = document.getElementById('deleteKaosId').value;
+            if (!id) return;
+            try {
+                await deleteDoc(doc(db, "kaos_products", id));
+                closeModal('confirmDeleteModal');
+                showToast("Produk kaos dihapus", 'info');
+            } catch (err) {
+                showToast("Gagal menghapus: " + err.message, 'error');
             }
         }
 
@@ -1374,8 +1543,10 @@
             }
         }
 
-        // LISTEN TO USB BARCODE SCANNER ENTER KEY IN KASIR
+        // LISTEN TO USB BARCODE SCANNER ENTER KEY IN KASIR & SET DEFAULT DATE
         document.addEventListener('DOMContentLoaded', () => {
+            setDefaultTransactionDate();
+
             const barcodeInput = document.getElementById('barcodeInput');
             if (barcodeInput) {
                 barcodeInput.addEventListener('keypress', (e) => {
@@ -1406,6 +1577,7 @@
         window.openAddStockModal = openAddStockModal;
         window.saveAdditionalStock = saveAdditionalStock;
         window.deleteKaosProduct = deleteKaosProduct;
+        window.confirmDeleteKaosProduct = confirmDeleteKaosProduct;
         window.generateRandomSku = generateRandomSku;
         window.saveKaosProduct = saveKaosProduct;
         window.openPrintBarcodeModal = openPrintBarcodeModal;
@@ -1419,6 +1591,8 @@
         window.filterHutangTable = filterHutangTable;
         window.openPayDebtModal = openPayDebtModal;
         window.saveDebtPayment = saveDebtPayment;
+        window.importKaosFromExcel = importKaosFromExcel;
+        window.downloadTemplateExcelKaos = downloadTemplateExcelKaos;
     </script>
 </body>
 </html>
