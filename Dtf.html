@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DTF Gang Sheet Auto-Nester (58cm Roll)</title>
+    <!-- Menggunakan Tailwind CSS untuk styling responsif dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter untuk keterbacaan optimal -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* Pola papan catur transparan untuk memvisualisasikan area transparan PNG pada film DTF */
+        .dtf-film-bg {
+            background-color: #ffffff;
+            background-image: 
+                linear-gradient(45deg, #e2e8f0 25%, transparent 25%), 
+                linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #e2e8f0 75%), 
+                linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-blue-600 p-2 rounded-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">DTF Auto-Layout & Kalkulator</h1>
+                    <p class="text-xs text-slate-400">Roll 58 cm • Penataan Otomatis & Export Siap Cetak</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="btnExport" disabled class="bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-2 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Download File Cetak (PNG)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifikasi / Message Box Pengganti Alert -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 max-w-sm">
+            <span id="toastIcon" class="text-emerald-400 font-bold text-lg">✓</span>
+            <p id="toastMessage" class="text-sm font-medium"></p>
+        </div>
+    </div>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Panel Kontrol Kiri (4 Kolom di Desktop) -->
+        <aside class="lg:col-span-4 space-y-5">
+            
+            <!-- 1. Upload Gambar Desain -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="font-bold text-slate-800 text-base mb-3 flex items-center gap-2">
+                    <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">1</span>
+                    Upload Gambar Sablon
+                </h2>
+                
+                <label for="imageInput" class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50 hover:bg-blue-50/50 transition rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer text-center">
+                    <svg class="w-9 h-9 text-blue-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                    <span class="text-sm font-semibold text-slate-700">Klik untuk pilih gambar (PNG/JPG)</span>
+                    <span class="text-xs text-slate-500 mt-1">Gunakan PNG background transparan</span>
+                    <input type="file" id="imageInput" accept="image/png, image/jpeg, image/webp" class="hidden">
+                </label>
+
+                <div id="imageMeta" class="hidden mt-3 p-3 bg-slate-100 rounded-xl text-xs text-slate-600 flex items-center justify-between">
+                    <span id="fileName" class="font-medium truncate max-w-[180px]">design.png</span>
+                    <span id="imgRatio" class="bg-white px-2 py-0.5 rounded border border-slate-200 font-semibold">Rasio 1:1</span>
+                </div>
+            </div>
+
+            <!-- 2. Pengaturan Bahan & Target -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                    <span class="bg-blue-100 text-blue-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">2</span>
+                    Target Bahan & Jumlah
+                </h2>
+
+                <!-- Mode Penataan -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">Mode Penataan Otomatis</label>
+                    <select id="layoutMode" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="fit_target">Pas-kan Ukuran agar Muat Target Pcs di Target Meter</option>
+                        <option value="fixed_size">Kunci Ukuran Desain (cm) & Isi Penuh Bahan</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Panjang Bahan (Meter)</label>
+                        <input type="number" id="targetMeters" value="2" min="0.5" max="10" step="0.1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div id="targetQtyGroup">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Target Jumlah (Pcs)</label>
+                        <input type="number" id="targetQty" value="42" min="1" max="500" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Input Ukuran Manual (Muncul saat mode fixed_size dipilih) -->
+                <div id="fixedSizeGroup" class="hidden grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Lebar Desain (cm)</label>
+                        <input type="number" id="customWidth" value="15" min="1" max="56" step="0.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tinggi Desain (cm)</label>
+                        <input type="number" id="customHeight" value="15" min="1" max="100" step="0.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Opsi Auto Rotate & Gap -->
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jarak Potong (cm)</label>
+                        <input type="number" id="gapCm" value="0.5" min="0" max="3" step="0.1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Lebar Area Cetak (cm)</label>
+                        <input type="number" id="rollWidthCm" value="57" min="30" max="58" step="0.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" title="Roll 58cm biasanya efektif cetak 57cm">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="allowRotate" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        <span>Izinkan rotasi 90° otomatis agar ukuran maksimal</span>
+                    </label>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                        <input type="checkbox" id="showCutLines" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        <span>Tampilkan garis bantu potong di preview</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 3. Kalkulator Modal & Untung -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+                <h2 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                    <span class="bg-emerald-100 text-emerald-700 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold">3</span>
+                    Kalkulator Modal & Untung
+                </h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Cetak / Meter</label>
+                        <input type="number" id="pricePerMeter" value="45000" step="1000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Jual / Pcs</label>
+                        <input type="number" id="sellPricePerPcs" value="3000" step="500" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Total Modal Bahan:</span>
+                        <span id="statTotalCost" class="font-bold text-slate-800">Rp 90.000</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Modal per Sablon:</span>
+                        <span id="statUnitCost" class="font-bold text-slate-800">Rp 2.143</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Total Omzet Jual:</span>
+                        <span id="statRevenue" class="font-bold text-blue-600">Rp 126.000</span>
+                    </div>
+                    <div class="border-t border-slate-200 pt-2 flex justify-between text-sm">
+                        <span class="font-semibold text-slate-700">Estimasi Untung Bersih:</span>
+                        <span id="statProfit" class="font-bold text-emerald-600">Rp 36.000</span>
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+
+        <!-- Area Preview Kanvas Kanan (8 Kolom di Desktop) -->
+        <section class="lg:col-span-8 flex flex-col space-y-4">
+            
+            <!-- Ringkasan Hasil Penataan -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-blue-50/70 p-3 rounded-xl border border-blue-100">
+                    <p class="text-[11px] font-semibold text-blue-600 uppercase">Ukuran per Sablon</p>
+                    <p id="resItemSize" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">- × - cm</p>
+                </div>
+                <div class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-100">
+                    <p class="text-[11px] font-semibold text-indigo-600 uppercase">Total Tertata</p>
+                    <p id="resTotalPlaced" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">0 Pcs</p>
+                </div>
+                <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-100">
+                    <p class="text-[11px] font-semibold text-amber-700 uppercase">Susunan Grid</p>
+                    <p id="resGridInfo" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">- Kol × - Bar</p>
+                </div>
+                <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+                    <p class="text-[11px] font-semibold text-emerald-700 uppercase">Panjang Terpakai</p>
+                    <p id="resUsedLength" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">0 cm</p>
+                </div>
+            </div>
+
+            <!-- Container Preview Roll DTF -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex-1 flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800">Preview Film DTF (Lebar 58 cm)</h3>
+                        <p class="text-xs text-slate-500">Area putih transparan adalah film PET. Garis merah putus-putus adalah panduan potong.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-medium text-slate-500">Resolusi Export:</span>
+                        <select id="exportDpi" class="rounded-lg border border-slate-300 px-2 py-1 text-xs font-semibold bg-slate-50">
+                            <option value="150">150 DPI (Cepat & Ringan)</option>
+                            <option value="300" selected>300 DPI (Standar Percetakan)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Wrapper Scrollable untuk Kanvas -->
+                <div id="canvasScrollWrapper" class="flex-1 bg-slate-200/80 rounded-xl p-4 overflow-auto max-h-[680px] flex justify-center items-start border border-slate-300">
+                    <div class="relative shadow-xl border-x-4 border-blue-600 dtf-film-bg">
+                        <!-- Penggaris Atas 58cm -->
+                        <div class="bg-slate-800 text-white text-[10px] font-mono px-2 py-1 flex justify-between items-center">
+                            <span>0 cm</span>
+                            <span>◄─── Lebar Roll 58 cm (Area Cetak <span id="rulerEffWidth">57</span> cm) ───►</span>
+                            <span>58 cm</span>
+                        </div>
+                        <canvas id="previewCanvas" class="block max-w-full h-auto"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <script>
+        /**
+         * State Aplikasi Utama
+         */
+        const state = {
+            img: null,
+            imgAspectRatio: 1, // width / height
+            fileName: 'desain-sablon.png',
+            layoutResult: {
+                cols: 0,
+                rows: 0,
+                itemW: 0,
+                itemH: 0,
+                rotated: false,
+                count: 0,
+                usedLengthCm: 0,
+                positions: []
+            }
+        };
+
+        // Elemen DOM
+        const els = {
+            imageInput: document.getElementById('imageInput'),
+            imageMeta: document.getElementById('imageMeta'),
+            fileName: document.getElementById('fileName'),
+            imgRatio: document.getElementById('imgRatio'),
+            layoutMode: document.getElementById('layoutMode'),
+            targetMeters: document.getElementById('targetMeters'),
+            targetQty: document.getElementById('targetQty'),
+            targetQtyGroup: document.getElementById('targetQtyGroup'),
+            fixedSizeGroup: document.getElementById('fixedSizeGroup'),
+            customWidth: document.getElementById('customWidth'),
+            customHeight: document.getElementById('customHeight'),
+            gapCm: document.getElementById('gapCm'),
+            rollWidthCm: document.getElementById('rollWidthCm'),
+            allowRotate: document.getElementById('allowRotate'),
+            showCutLines: document.getElementById('showCutLines'),
+            pricePerMeter: document.getElementById('pricePerMeter'),
+            sellPricePerPcs: document.getElementById('sellPricePerPcs'),
+            statTotalCost: document.getElementById('statTotalCost'),
+            statUnitCost: document.getElementById('statUnitCost'),
+            statRevenue: document.getElementById('statRevenue'),
+            statProfit: document.getElementById('statProfit'),
+            resItemSize: document.getElementById('resItemSize'),
+            resTotalPlaced: document.getElementById('resTotalPlaced'),
+            resGridInfo: document.getElementById('resGridInfo'),
+            resUsedLength: document.getElementById('resUsedLength'),
+            rulerEffWidth: document.getElementById('rulerEffWidth'),
+            previewCanvas: document.getElementById('previewCanvas'),
+            btnExport: document.getElementById('btnExport'),
+            exportDpi: document.getElementById('exportDpi'),
+            toastBox: document.getElementById('toastBox'),
+            toastMessage: document.getElementById('toastMessage'),
+            toastIcon: document.getElementById('toastIcon')
+        };
+
+        /**
+         * Menampilkan notifikasi toast (pengganti alert)
+         */
+        function showToast(msg, isError = false) {
+            els.toastMessage.textContent = msg;
+            els.toastIcon.textContent = isError ? '⚠' : '✓';
+            els.toastIcon.className = isError ? 'text-amber-400 font-bold text-lg' : 'text-emerald-400 font-bold text-lg';
+            els.toastBox.classList.remove('hidden');
+            setTimeout(() => {
+                els.toastBox.classList.add('hidden');
+            }, 3500);
+        }
+
+        /**
+         * Format Rupiah Indonesia
+         */
+        function formatRupiah(num) {
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        /**
+         * Membuat gambar contoh default saat pertama dibuka agar user langsung melihat simulasi
+         */
+        function createPlaceholderGraphic() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = 600;
+            tempCanvas.height = 450;
+            const ctx = tempCanvas.getContext('2d');
+
+            // Latar badge sablon
+            ctx.fillStyle = '#1e293b';
+            ctx.beginPath();
+            ctx.roundRect(20, 20, 560, 410, 40);
+            ctx.fill();
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.roundRect(45, 45, 510, 360, 28);
+            ctx.stroke();
+
+            // Teks simulasi
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 68px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('CONTOH', 300, 195);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 54px Inter, sans-serif';
+            ctx.fillText('SABLON DTF', 300, 270);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 26px Inter, sans-serif';
+            ctx.fillText('Upload gambar Anda di panel kiri', 300, 340);
+
+            const img = new Image();
+            img.onload = () => {
+                state.img = img;
+                state.imgAspectRatio = img.width / img.height;
+                els.btnExport.disabled = false;
+                recalculateAndRender();
+            };
+            img.src = tempCanvas.toDataURL();
+        }
+
+        /**
+         * Handler upload gambar pengguna
+         */
+        els.imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.img = img;
+                    state.imgAspectRatio = img.width / img.height;
+                    state.fileName = file.name.replace(/\.[^/.]+$/, "");
+
+                    // Update UI metadata
+                    els.imageMeta.classList.remove('hidden');
+                    els.fileName.textContent = file.name;
+                    els.imgRatio.textContent = `Rasio ${state.imgAspectRatio.toFixed(2)}`;
+
+                    // Set default ukuran manual proporsional jika user beralih ke mode fixed
+                    const defaultW = 15;
+                    els.customWidth.value = defaultW;
+                    els.customHeight.value = (defaultW / state.imgAspectRatio).toFixed(1);
+
+                    els.btnExport.disabled = false;
+                    showToast('Gambar berhasil dimuat & ditata otomatis!');
+                    recalculateAndRender();
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        /**
+         * Sinkronisasi rasio aspek pada input ukuran manual
+         */
+        els.customWidth.addEventListener('input', () => {
+            const w = parseFloat(els.customWidth.value) || 1;
+            els.customHeight.value = (w / state.imgAspectRatio).toFixed(1);
+            recalculateAndRender();
+        });
+
+        els.customHeight.addEventListener('input', () => {
+            const h = parseFloat(els.customHeight.value) || 1;
+            els.customWidth.value = (h * state.imgAspectRatio).toFixed(1);
+            recalculateAndRender();
+        });
+
+        /**
+         * Toggle tampilan mode penataan
+         */
+        els.layoutMode.addEventListener('change', () => {
+            const mode = els.layoutMode.value;
+            if (mode === 'fit_target') {
+                els.targetQtyGroup.classList.remove('hidden');
+                els.fixedSizeGroup.classList.add('hidden');
+                els.fixedSizeGroup.classList.remove('grid');
+            } else {
+                els.targetQtyGroup.classList.add('hidden');
+                els.fixedSizeGroup.classList.remove('hidden');
+                els.fixedSizeGroup.classList.add('grid');
+            }
+            recalculateAndRender();
+        });
+
+        /**
+         * Algoritma Auto-Nesting Utama
+         * Mencari kombinasi kolom, baris, dan orientasi (0° vs 90°) yang menghasilkan
+         * luas cetakan per sablon paling besar di dalam area cetak yang tersedia.
+         */
+        function calculateOptimalNesting() {
+            const mode = els.layoutMode.value;
+            const targetMeters = Math.max(0.1, parseFloat(els.targetMeters.value) || 2);
+            const maxLengthCm = targetMeters * 100;
+            const effWidthCm = Math.min(58, Math.max(10, parseFloat(els.rollWidthCm.value) || 57));
+            const gap = Math.max(0, parseFloat(els.gapCm.value) || 0.5);
+            const allowRotate = els.allowRotate.checked;
+            const ratio = state.imgAspectRatio;
+
+            els.rulerEffWidth.textContent = effWidthCm;
+
+            let bestOption = {
+                area: 0,
+                cols: 1,
+                rows: 1,
+                itemW: 0,
+                itemH: 0,
+                rotated: false,
+                count: 0,
+                usedLengthCm: 0
+            };
+
+            const orientations = allowRotate ? [false, true] : [false];
+
+            if (mode === 'fit_target') {
+                const targetQty = Math.max(1, parseInt(els.targetQty.value) || 42);
+
+                // Uji jumlah kolom dari 1 hingga targetQty
+                for (let cols = 1; cols <= targetQty; cols++) {
+                    const rows = Math.ceil(targetQty / cols);
+                    const availCellW = (effWidthCm - (cols - 1) * gap) / cols;
+                    const availCellH = (maxLengthCm - (rows - 1) * gap) / rows;
+
+                    if (availCellW <= 0.5 || availCellH <= 0.5) continue;
+
+                    for (const isRotated of orientations) {
+                        // Rasio gambar setelah mempertimbangkan rotasi 90 derajat
+                        const currentRatio = isRotated ? (1 / ratio) : ratio;
+
+                        // Hitung ukuran maksimal gambar yang muat di dalam sel (availCellW x availCellH) tanpa distorsi
+                        let itemW = availCellW;
+                        let itemH = itemW / currentRatio;
+
+                        if (itemH > availCellH) {
+                            itemH = availCellH;
+                            itemW = itemH * currentRatio;
+                        }
+
+                        const area = itemW * itemH;
+                        if (area > bestOption.area) {
+                            bestOption = {
+                                area,
+                                cols,
+                                rows,
+                                itemW,
+                                itemH,
+                                rotated: isRotated,
+                                count: targetQty,
+                                usedLengthCm: rows * itemH + (rows - 1) * gap
+                            };
+                        }
+                    }
+                }
+            } else {
+                // Mode Fixed Size: Ukuran desain dikunci, isi sebanyak mungkin ke dalam panjang bahan
+                const baseW = Math.max(0.5, parseFloat(els.customWidth.value) || 15);
+                const baseH = Math.max(0.5, parseFloat(els.customHeight.value) || 15);
+
+                for (const isRotated of orientations) {
+                    const itemW = isRotated ? baseH : baseW;
+                    const itemH = isRotated ? baseW : baseH;
+
+                    const cols = Math.floor((effWidthCm + gap) / (itemW + gap));
+                    const rows = Math.floor((maxLengthCm + gap) / (itemH + gap));
+                    const totalFit = Math.max(0, cols * rows);
+
+                    if (totalFit > bestOption.count || (totalFit === bestOption.count && !isRotated)) {
+                        bestOption = {
+                            area: itemW * itemH,
+                            cols: Math.max(1, cols),
+                            rows: Math.max(1, rows),
+                            itemW,
+                            itemH,
+                            rotated: isRotated,
+                            count: totalFit,
+                            usedLengthCm: rows > 0 ? (rows * itemH + (rows - 1) * gap) : 0
+                        };
+                    }
+                }
+            }
+
+            // Susun koordinat X dan Y (dalam cm) pada roll 58 cm
+            const positions = [];
+            const fullRollWidth = 58.0;
+            const totalGridW = bestOption.cols * bestOption.itemW + (bestOption.cols - 1) * gap;
+            // Pusatkan susunan desain secara horizontal di tengah roll 58cm
+            const startX = Math.max(0, (fullRollWidth - totalGridW) / 2);
+            const startY = 0.5; // Margin atas 0.5 cm
+
+            for (let i = 0; i < bestOption.count; i++) {
+                const r = Math.floor(i / bestOption.cols);
+                const c = i % bestOption.cols;
+                const x = startX + c * (bestOption.itemW + gap);
+                const y = startY + r * (bestOption.itemH + gap);
+
+                positions.push({
+                    x,
+                    y,
+                    w: bestOption.itemW,
+                    h: bestOption.itemH,
+                    rotated: bestOption.rotated
+                });
+            }
+
+            bestOption.usedLengthCm = bestOption.rows > 0 
+                ? (startY * 2 + bestOption.rows * bestOption.itemH + (bestOption.rows - 1) * gap) 
+                : 0;
+            bestOption.positions = positions;
+            state.layoutResult = bestOption;
+        }
+
+        /**
+         * Menggambar hasil nesting ke kanvas HTML (baik untuk preview layar maupun export resolusi tinggi)
+         */
+        function renderSheetToCanvas(targetCanvas, pixelsPerCm, isExport = false) {
+            const res = state.layoutResult;
+            const fullRollWidth = 58.0;
+            const targetMeters = Math.max(0.1, parseFloat(els.targetMeters.value) || 2);
+            const canvasHeightCm = isExport 
+                ? Math.max(res.usedLengthCm, 10) // Saat export, potong pas sesuai panjang terpakai agar hemat
+                : Math.max(targetMeters * 100, res.usedLengthCm);
+
+            targetCanvas.width = Math.round(fullRollWidth * pixelsPerCm);
+            targetCanvas.height = Math.round(canvasHeightCm * pixelsPerCm);
+
+            const ctx = targetCanvas.getContext('2d');
+            ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+
+            // Jika mode preview layar, gambar batas area terpakai vs sisa bahan
+            if (!isExport) {
+                // Tandai batas panjang terpakai
+                const usedPxY = res.usedLengthCm * pixelsPerCm;
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+                ctx.fillRect(0, 0, targetCanvas.width, usedPxY);
+
+                // Garis batas panjang bahan yang dipesan
+                const targetPxY = (targetMeters * 100) * pixelsPerCm;
+                ctx.strokeStyle = '#2563eb';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([8, 6]);
+                ctx.beginPath();
+                ctx.moveTo(0, targetPxY);
+                ctx.lineTo(targetCanvas.width, targetPxY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            if (!state.img || res.positions.length === 0) return;
+
+            const showCutLines = !isExport && els.showCutLines.checked;
+
+            // Gambar setiap item sablon
+            for (const pos of res.positions) {
+                const px = pos.x * pixelsPerCm;
+                const py = pos.y * pixelsPerCm;
+                const pw = pos.w * pixelsPerCm;
+                const ph = pos.h * pixelsPerCm;
+
+                ctx.save();
+                if (pos.rotated) {
+                    // Rotasi 90 derajat searah jarum jam di titik tengah sel
+                    ctx.translate(px + pw / 2, py + ph / 2);
+                    ctx.rotate(Math.PI / 2);
+                    ctx.drawImage(state.img, -ph / 2, -pw / 2, ph, pw);
+                } else {
+                    ctx.drawImage(state.img, px, py, pw, ph);
+                }
+                ctx.restore();
+
+                // Gambar garis bantu potong merah putus-putus (hanya di preview layar)
+                if (showCutLines) {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 3]);
+                    ctx.strokeRect(px, py, pw, ph);
+                    ctx.restore();
+                }
+            }
+        }
+
+        /**
+         * Memperbarui seluruh kalkulasi statistik, keuangan, dan tampilan kanvas
+         */
+        function recalculateAndRender() {
+            calculateOptimalNesting();
+            const res = state.layoutResult;
+
+            // Ukuran asli desain (sebelum rotasi) untuk ditampilkan ke user
+            const realW = res.rotated ? res.itemH : res.itemW;
+            const realH = res.rotated ? res.itemW : res.itemH;
+
+            els.resItemSize.textContent = res.count > 0 
+                ? `${realW.toFixed(1)} × ${realH.toFixed(1)} cm` 
+                : 'Tidak Muat';
+            
+            els.resTotalPlaced.textContent = `${res.count} Pcs`;
+            els.resGridInfo.textContent = `${res.cols} Kol × ${res.rows} Bar` + (res.rotated ? ' (Putar 90°)' : '');
+            els.resUsedLength.textContent = `${res.usedLengthCm.toFixed(1)} cm (${(res.usedLengthCm / 100).toFixed(2)} m)`;
+
+            // Kalkulasi Keuangan
+            const targetMeters = Math.max(0.1, parseFloat(els.targetMeters.value) || 2);
+            const pricePerM = Math.max(0, parseFloat(els.pricePerMeter.value) || 45000);
+            const sellPerPcs = Math.max(0, parseFloat(els.sellPricePerPcs.value) || 3000);
+
+            const totalCost = targetMeters * pricePerM;
+            const unitCost = res.count > 0 ? (totalCost / res.count) : 0;
+            const totalRevenue = res.count * sellPerPcs;
+            const netProfit = totalRevenue - totalCost;
+
+            els.statTotalCost.textContent = formatRupiah(totalCost);
+            els.statUnitCost.textContent = res.count > 0 ? formatRupiah(unitCost) : '-';
+            els.statRevenue.textContent = formatRupiah(totalRevenue);
+            els.statProfit.textContent = formatRupiah(netProfit);
+            els.statProfit.className = netProfit >= 0 ? 'font-bold text-emerald-600' : 'font-bold text-rose-600';
+
+            // Render ke kanvas preview (skala 12 pixel per cm agar tajam & ringan di browser)
+            renderSheetToCanvas(els.previewCanvas, 12, false);
+        }
+
+        /**
+         * Export file PNG transparan siap cetak (150 DPI atau 300 DPI)
+         */
+        els.btnExport.addEventListener('click', () => {
+            if (!state.img || state.layoutResult.count === 0) {
+                showToast('Tidak ada gambar untuk di-export!', true);
+                return;
+            }
+
+            const dpi = parseInt(els.exportDpi.value) || 300;
+            // Konversi DPI ke pixel per cm (1 inch = 2.54 cm)
+            const pixelsPerCm = dpi / 2.54;
+
+            showToast(`Menyiapkan file cetak ${dpi} DPI, mohon tunggu...`);
+
+            // Gunakan setTimeout singkat agar toast sempat muncul sebelum proses render besar
+            setTimeout(() => {
+                try {
+                    const exportCanvas = document.createElement('canvas');
+                    renderSheetToCanvas(exportCanvas, pixelsPerCm, true);
+
+                    const res = state.layoutResult;
+                    const lengthStr = Math.ceil(res.usedLengthCm);
+                    const outputName = `DTF_58x${lengthStr}cm_${res.count}pcs_${dpi}DPI_${state.fileName}.png`;
+
+                    exportCanvas.toBlob((blob) => {
+                        if (!blob) {
+                            showToast('Gagal membuat file. Coba turunkan DPI ke 150 DPI.', true);
+                            return;
+                        }
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.download = outputName;
+                        link.href = url;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        URL.revokeObjectURL(url);
+                        showToast(`Berhasil! File ${outputName} terunduh.`);
+                    }, 'image/png');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Memori browser penuh untuk 300 DPI panjang. Pilih 150 DPI.', true);
+                }
+            }, 100);
+        });
+
+        // Pasang event listener untuk semua input pengaturan
+        [
+            els.targetMeters,
+            els.targetQty,
+            els.gapCm,
+            els.rollWidthCm,
+            els.allowRotate,
+            els.showCutLines,
+            els.pricePerMeter,
+            els.sellPricePerPcs
+        ].forEach(el => {
+            el.addEventListener('input', recalculateAndRender);
+            el.addEventListener('change', recalculateAndRender);
+        });
+
+        // Inisialisasi aplikasi saat halaman selesai dimuat
+        window.addEventListener('load', () => {
+            createPlaceholderGraphic();
+        });
+    </script>
+</body>
+</html>
